@@ -6,220 +6,15 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
-export type AppRole = 'citizen' | 'official' | 'admin';
-export type IssueStatus = 'reported' | 'assigned' | 'in_progress' | 'resolved' | 'confirmed' | 'reopened';
-export type IssueSeverity = 'low' | 'medium' | 'high' | 'urgent';
-
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "14.15"
   }
   public: {
     Tables: {
-      profiles: {
-        Row: {
-          id: string
-          full_name: string | null
-          avatar_url: string | null
-          phone: string | null
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id: string
-          full_name?: string | null
-          avatar_url?: string | null
-          phone?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          full_name?: string | null
-          avatar_url?: string | null
-          phone?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-      }
-      departments: {
-        Row: {
-          id: string
-          name: string
-          code: string
-          contact_email: string | null
-          created_at: string
-        }
-        Insert: {
-          id: string
-          name: string
-          code: string
-          contact_email?: string | null
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          name?: string
-          code?: string
-          contact_email?: string | null
-          created_at?: string
-        }
-      }
-      user_roles: {
-        Row: {
-          id: string
-          user_id: string
-          role: AppRole
-          department_id: string | null
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          user_id: string
-          role?: AppRole
-          department_id?: string | null
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          user_id?: string
-          role?: AppRole
-          department_id?: string | null
-          created_at?: string
-        }
-      }
-      issues: {
-        Row: {
-          id: string
-          tracking_id: string
-          category: string
-          severity: IssueSeverity
-          status: IssueStatus
-          title: string
-          description: string
-          photo_url: string | null
-          latitude: number
-          longitude: number
-          address: string | null
-          department_id: string | null
-          reporter_id: string | null
-          reporter_phone: string | null
-          support_count: number
-          created_at: string
-          updated_at: string
-          resolved_at: string | null
-          proof_photo_url: string | null
-          resolution_notes: string | null
-          reopen_reason: string | null
-        }
-        Insert: {
-          id?: string
-          tracking_id: string
-          category: string
-          severity?: IssueSeverity
-          status?: IssueStatus
-          title: string
-          description: string
-          photo_url?: string | null
-          latitude: number
-          longitude: number
-          address?: string | null
-          department_id?: string | null
-          reporter_id?: string | null
-          reporter_phone?: string | null
-          support_count?: number
-          created_at?: string
-          updated_at?: string
-          resolved_at?: string | null
-          proof_photo_url?: string | null
-          resolution_notes?: string | null
-          reopen_reason?: string | null
-        }
-        Update: {
-          id?: string
-          tracking_id?: string
-          category?: string
-          severity?: IssueSeverity
-          status?: IssueStatus
-          title?: string
-          description?: string
-          photo_url?: string | null
-          latitude?: number
-          longitude?: number
-          address?: string | null
-          department_id?: string | null
-          reporter_id?: string | null
-          reporter_phone?: string | null
-          support_count?: number
-          created_at?: string
-          updated_at?: string
-          resolved_at?: string | null
-          proof_photo_url?: string | null
-          resolution_notes?: string | null
-          reopen_reason?: string | null
-        }
-      }
-      issue_events: {
-        Row: {
-          id: string
-          issue_id: string
-          previous_status: IssueStatus | null
-          new_status: IssueStatus
-          actor_id: string | null
-          actor_name: string | null
-          comment: string | null
-          prev_hash: string | null
-          event_hash: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          issue_id: string
-          previous_status?: IssueStatus | null
-          new_status: IssueStatus
-          actor_id?: string | null
-          actor_name?: string | null
-          comment?: string | null
-          prev_hash?: string | null
-          event_hash: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          issue_id?: string
-          previous_status?: IssueStatus | null
-          new_status?: IssueStatus
-          actor_id?: string | null
-          actor_name?: string | null
-          comment?: string | null
-          prev_hash?: string | null
-          event_hash?: string
-          created_at?: string
-        }
-      }
-      issue_supporters: {
-        Row: {
-          id: string
-          issue_id: string
-          user_id: string | null
-          device_fingerprint: string | null
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          issue_id: string
-          user_id?: string | null
-          device_fingerprint?: string | null
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          issue_id?: string
-          user_id?: string | null
-          device_fingerprint?: string | null
-          created_at?: string
-        }
-      }
+      [_ in never]: never
     }
     Views: {
       [_ in never]: never
@@ -228,9 +23,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      app_role: AppRole
-      issue_status: IssueStatus
-      issue_severity: IssueSeverity
+      [_ in never]: never
     }
     CompositeTypes: {
       [_ in never]: never
@@ -239,6 +32,7 @@ export type Database = {
 }
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
@@ -269,3 +63,93 @@ export type Tables<
       ? R
       : never
     : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const
