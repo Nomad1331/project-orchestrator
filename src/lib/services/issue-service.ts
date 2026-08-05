@@ -1,6 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
 import { generateTrackingId, computeEventHash } from "@/lib/tracking-id";
-import type { IssueSeverity, IssueStatus } from "@/integrations/supabase/types";
+import type { IssueSeverity, IssueStatus } from "@/lib/lifecycle";
+
+// The generated Database types are empty until the CivicPulse migration is applied to
+// the linked backend, so table access is untyped here on purpose.
+const db = supabase as any;
 
 export interface IssueItem {
   id: string;
@@ -125,7 +129,7 @@ function saveLocalIssues(issues: IssueItem[]): void {
 
 export async function fetchAllIssues(): Promise<IssueItem[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("issues")
       .select("*")
       .order("created_at", { ascending: false });
@@ -144,7 +148,7 @@ export async function fetchIssueByTrackingId(trackingId: string): Promise<IssueI
   const formattedId = trackingId.trim().toUpperCase();
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("issues")
       .select("*")
       .eq("tracking_id", formattedId)
@@ -199,7 +203,7 @@ export async function createNewIssue(payload: {
   const genesisHash = await computeEventHash(newIssue.id, "reported", null, now);
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("issues")
       .insert([
         {
@@ -222,7 +226,7 @@ export async function createNewIssue(payload: {
       .single();
 
     if (!error && data) {
-      await supabase.from("issue_events").insert([
+      await db.from("issue_events").insert([
         {
           issue_id: data.id,
           previous_status: null,
@@ -247,7 +251,7 @@ export async function createNewIssue(payload: {
 
 export async function addVoiceSupport(issueId: string): Promise<number> {
   try {
-    const { data, error } = await supabase.rpc("increment_support", { issue_id_param: issueId });
+    const { data, error } = await db.rpc("increment_support", { issue_id_param: issueId });
     if (!error && typeof data === "number") return data;
   } catch {
     // Fallback
@@ -277,14 +281,14 @@ export async function updateIssueStatus(
       updated_at: now,
     };
     if (newStatus === "resolved") {
-      updateObj.resolved_at = now;
-      if (notes) updateObj.resolution_notes = notes;
-      if (proofPhotoUrl) updateObj.proof_photo_url = proofPhotoUrl;
+      updateObj["resolved_at"] = now;
+      if (notes) updateObj["resolution_notes"] = notes;
+      if (proofPhotoUrl) updateObj["proof_photo_url"] = proofPhotoUrl;
     } else if (newStatus === "reopened") {
-      if (notes) updateObj.reopen_reason = notes;
+      if (notes) updateObj["reopen_reason"] = notes;
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("issues")
       .update(updateObj)
       .eq("id", issueId)
@@ -293,7 +297,7 @@ export async function updateIssueStatus(
 
     if (!error && data) {
       const eventHash = await computeEventHash(issueId, newStatus, null, now);
-      await supabase.from("issue_events").insert([
+      await db.from("issue_events").insert([
         {
           issue_id: issueId,
           previous_status: data.status,

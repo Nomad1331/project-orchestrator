@@ -3,7 +3,7 @@ export const issueStatuses = [
   "assigned",
   "in_progress",
   "resolved",
-  "closed",
+  "confirmed",
   "reopened",
 ] as const;
 
@@ -38,7 +38,7 @@ export const statusMeta: Record<IssueStatus, StatusMeta> = {
     blurb: "Work is done and proof was uploaded. Awaiting your confirmation.",
     tone: "resolved",
   },
-  closed: {
+  confirmed: {
     label: "Closed",
     blurb: "Confirmed fixed by the citizen who reported it.",
     tone: "closed",
@@ -56,15 +56,16 @@ export const lifecycleOrder: IssueStatus[] = [
   "assigned",
   "in_progress",
   "resolved",
-  "closed",
+  "confirmed",
 ];
 
-export const severities = ["low", "medium", "high", "critical"] as const;
+export const severities = ["low", "medium", "high", "urgent"] as const;
 export type Severity = (typeof severities)[number];
+export type IssueSeverity = Severity;
 
 export const severityMeta: Record<Severity, { label: string; blurb: string }> = {
   low: { label: "Low", blurb: "Cosmetic or minor inconvenience." },
   medium: { label: "Medium", blurb: "Daily disruption for the neighbourhood." },
   high: { label: "High", blurb: "Unsafe or affecting many people." },
-  critical: { label: "Critical", blurb: "Immediate danger to life or property." },
+  urgent: { label: "Urgent", blurb: "Immediate danger to life or property." },
 };

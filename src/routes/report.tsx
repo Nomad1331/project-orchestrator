@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { createNewIssue, addVoiceSupport } from "@/lib/services/issue-service";
-import type { IssueSeverity } from "@/integrations/supabase/types";
+import type { IssueSeverity } from "@/lib/lifecycle";
 import { toast } from "sonner";
 import {
   Upload,

@@ -17,7 +17,10 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { fetchAllIssues, updateIssueStatus, type IssueItem } from "@/lib/services/issue-service";
-import type { IssueStatus } from "@/integrations/supabase/types";
+import { useAuth } from "@/lib/auth/auth-context";
+import { AuthDialog } from "@/components/auth/auth-dialog";
+import { Lock } from "lucide-react";
+import type { IssueStatus } from "@/lib/lifecycle";
 import { toast } from "sonner";
 import {
   Filter,
@@ -45,6 +48,7 @@ export const Route = createFileRoute("/official")({
 });
 
 export function OfficialPage() {
+  const { user, ready, isOfficial, canWorkOn } = useAuth();
   const [issues, setIssues] = useState<IssueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedDept, setSelectedDept] = useState<string>("all");
@@ -103,6 +107,8 @@ export function OfficialPage() {
   };
 
   const filteredIssues = issues.filter((i) => {
+    // An official only ever sees the queue their employee code authorises.
+    if (!canWorkOn(i.department_id)) return false;
     if (selectedDept !== "all" && i.department_id !== selectedDept) return false;
     if (statusFilter !== "all" && i.status !== statusFilter) return false;
     return true;
@@ -111,6 +117,35 @@ export function OfficialPage() {
   const countPending = issues.filter((i) => i.status === "reported" || i.status === "assigned").length;
   const countInProgress = issues.filter((i) => i.status === "in_progress" || i.status === "reopened").length;
   const countResolved = issues.filter((i) => i.status === "resolved" || i.status === "confirmed").length;
+
+  // Officials only. Citizens (and signed-out visitors) never see lifecycle controls.
+  if (ready && !isOfficial) {
+    return (
+      <PageShell
+        eyebrow={authority.authorityShortName}
+        title="Staff area — sign in with an employee code"
+        lede="The triage queue changes the official record of a complaint, so only registered municipal staff can open it."
+      >
+        <Card className="mx-auto max-w-xl space-y-4 border-border bg-card p-8 text-center">
+          <span className="mx-auto grid size-12 place-items-center rounded-full bg-secondary">
+            <Lock className="size-5 text-muted-foreground" />
+          </span>
+          <h2 className="font-display text-lg font-bold">Restricted to {authority.authorityShortName} staff</h2>
+          <p className="text-sm text-muted-foreground">
+            {user
+              ? "You're signed in as a citizen. Citizens report issues, add their voice, and confirm or reopen a fix from the Track page — they never change a complaint's official status."
+              : `Sign in with the employee code and department PIN issued by ${authority.authorityName}.`}
+          </p>
+          <div className="flex justify-center gap-2">
+            <AuthDialog trigger={<Button>Sign in as an official</Button>} />
+            <Button asChild variant="outline">
+              <a href="/track">Track a complaint instead</a>
+            </Button>
+          </div>
+        </Card>
+      </PageShell>
+    );
+  }
 
   return (
     <PageShell
@@ -238,10 +273,21 @@ export function OfficialPage() {
                     <Button
                       size="sm"
                       variant="outline"
+                      onClick={() => handleStatusChange(item.id, "assigned")}
+                      className="gap-1 text-xs"
+                    >
+                      <UserCheck className="size-3.5" /> Assign to my department
+                    </Button>
+                  )}
+
+                  {item.status === "assigned" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
                       onClick={() => handleStatusChange(item.id, "in_progress")}
                       className="gap-1 text-xs"
                     >
-                      <UserCheck className="size-3.5" /> Start Work
+                      <Clock className="size-3.5" /> Start work
                     </Button>
                   )}
 
@@ -249,9 +295,9 @@ export function OfficialPage() {
                     <Button
                       size="sm"
                       onClick={() => setResolvingIssue(item)}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1 text-xs"
+                      className="gap-1 bg-emerald-600 text-white text-xs hover:bg-emerald-700"
                     >
-                      <CheckCircle2 className="size-3.5" /> Upload Resolution Proof
+                      <CheckCircle2 className="size-3.5" /> Mark resolved + upload proof
                     </Button>
                   )}
 
@@ -262,13 +308,13 @@ export function OfficialPage() {
                       onClick={() => setResolvingIssue(item)}
                       className="gap-1 text-xs"
                     >
-                      <CheckCircle2 className="size-3.5" /> Resolve Reopened Complaint
+                      <CheckCircle2 className="size-3.5" /> Re-inspect &amp; upload new proof
                     </Button>
                   )}
 
                   {item.status === "resolved" && (
-                    <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                      <CheckCircle2 className="size-3.5" /> Proof Submitted
+                    <span className="flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="size-3.5" /> Proof submitted — awaiting citizen confirmation
                     </span>
                   )}
                 </div>

@@ -3,6 +3,15 @@
 All notable changes to CivicPulse. Newest first. Updated after every change so the project
 context is never lost.
 
+## 2026-08-05 — Role-based access, real geographic map, corrected lifecycle actions
+- Added `src/config/officials.ts`: the authority register of municipal employee codes (`PMC-EMP-XXXX`) + access PINs, designations, and department scope. An employee code is the sole basis for official access — nobody can self-declare as staff.
+- Added `src/lib/auth/auth-context.tsx` (`AuthProvider` + `useAuth`): session persisted in `localStorage`, citizen sign-in by 10-digit Indian mobile (auto `+91`, `[6-9]` first-digit validation), official sign-in via code + PIN lookup, and `canWorkOn(department)` for department-scoped authorisation. Mounted in `src/routes/__root.tsx`.
+- Rewrote `src/components/auth/auth-dialog.tsx`: fixed `🇮🇳 +91` prefix on the phone field (10 digits only, numeric-only input), official tab now requires the department access PIN, and it wires into the real auth context instead of a fake toast.
+- Added `src/components/auth/account-menu.tsx` and swapped it into `src/components/site-header.tsx`: signed-in identity, role, employee code/department, queue shortcut, and sign-out.
+- `/official` is now gated: citizens and signed-out visitors get a "restricted to staff" screen; the queue only lists issues in the official's authorised department.
+- Fixed the lifecycle buttons (previously all officials' controls were visible to everyone and two buttons did the same thing): `reported → Assign to my department`, `assigned → Start work`, `in_progress → Mark resolved + upload proof`, `reopened → Re-inspect & upload new proof`, `resolved → awaiting citizen confirmation` (read-only). Citizens confirm or reopen from `/track` only.
+- Replaced the placeholder grid canvas on `/map` with a real geographic map: `leaflet` + `react-leaflet` in a client-only lazy component `src/components/map/civic-map.tsx` (CARTO Voyager OSM tiles, status-coloured circle markers, auto-fit bounds, tooltips). Verified tiles and markers render in-browser.
+
 ## 2026-08-04 — Phase 1 fix, Standard Supabase transition, Phase 2-5 implementation
 - Fixed Tailwind CSS v4 `@utility pulse-dot` pseudo-element syntax error in `src/styles.css` so `npm run dev` and `npm run build` succeed cleanly.
 - Replaced Lovable Cloud dependency with standard self-contained Supabase database migrations (`supabase/migrations/20260805000000_civicpulse_schema.sql`) covering `profiles`, `user_roles`, `departments`, `issues`, `issue_events` (hash audit chain), `issue_supporters`, and `issue-photos` storage bucket.

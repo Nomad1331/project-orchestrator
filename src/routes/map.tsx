@@ -1,13 +1,17 @@
-import { useState, useEffect } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState, useEffect, lazy, Suspense } from "react";
+import { createFileRoute, Link, ClientOnly } from "@tanstack/react-router";
 import { PageShell } from "@/components/page-shell";
 import { StatusBadge } from "@/components/status-badge";
 import { authority, categories } from "@/config/authority";
 import { fetchAllIssues, type IssueItem } from "@/lib/services/issue-service";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { MapPin, Filter, ArrowRight, Layers, Navigation, Calendar } from "lucide-react";
+import { MapPin, ArrowRight, Navigation, Calendar, Layers } from "lucide-react";
+
+const CivicMap = lazy(() => import("@/components/map/civic-map"));
+
+/** Geographic centre of the authority's jurisdiction. */
+const CITY_CENTER: [number, number] = [18.5204, 73.8567];
 
 export const Route = createFileRoute("/map")({
   head: () => ({
@@ -17,10 +21,25 @@ export const Route = createFileRoute("/map")({
         name: "description",
         content: `See open, in-progress and resolved civic issues across ${authority.city} on a live status-coded map.`,
       },
+      { property: "og:title", content: `Live civic issue map — ${authority.city}` },
+      {
+        property: "og:description",
+        content: `Every complaint filed with ${authority.authorityName}, plotted and colour-coded by status.`,
+      },
     ],
   }),
   component: MapPage,
 });
+
+function MapSkeleton() {
+  return (
+    <div className="flex h-[520px] items-center justify-center rounded-2xl border border-border bg-secondary/40 text-xs text-muted-foreground">
+      <span className="flex items-center gap-2">
+        <Layers className="size-4" /> Loading {authority.city} basemap…
+      </span>
+    </div>
+  );
+}
 
 export function MapPage() {
   const [issues, setIssues] = useState<IssueItem[]>([]);
@@ -30,7 +49,7 @@ export function MapPage() {
   useEffect(() => {
     fetchAllIssues().then((data) => {
       setIssues(data);
-      if (data.length > 0) setSelectedIssue(data[0]);
+      setSelectedIssue(data[0] ?? null);
     });
   }, []);
 
@@ -42,7 +61,7 @@ export function MapPage() {
     <PageShell
       eyebrow="Everyone"
       title={`Live issue map — ${authority.city}`}
-      lede="Every reported issue, colour-coded by status (Red = Pending, Amber = In Progress, Green = Resolved)."
+      lede="Every reported issue plotted on the real street map, colour-coded by status (Red = Pending, Amber = In Progress, Green = Resolved)."
       width="wide"
       actions={
         <div className="flex flex-wrap gap-2">
@@ -80,46 +99,29 @@ export function MapPage() {
           ))}
         </div>
 
-        {/* Map & Detail Container */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* Main Visual Map Canvas Surface */}
-          <div className="relative min-h-[500px] rounded-2xl border border-border bg-card shadow-lift civic-grid overflow-hidden lg:col-span-2">
-            <div className="absolute top-4 left-4 z-10 flex items-center gap-2 rounded-lg bg-background/90 px-3 py-2 text-xs font-medium backdrop-blur shadow-sm border border-border">
-              <Layers className="size-4 text-primary" />
-              <span>{authority.city} Civic Grid Vector Map</span>
-            </div>
-
-            {/* Map Grid Pin Plotting Simulation */}
-            <div className="absolute inset-0 p-8 flex flex-wrap items-center justify-around gap-8">
-              {filteredIssues.map((item, idx) => {
-                const isSelected = selectedIssue?.id === item.id;
-                let colorBg = "bg-pending text-pending-foreground";
-                if (item.status === "in_progress") colorBg = "bg-progress text-progress-foreground";
-                if (item.status === "resolved" || item.status === "confirmed")
-                  colorBg = "bg-resolved text-resolved-foreground";
-
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setSelectedIssue(item)}
-                    className={`group relative flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold transition-all transform hover:scale-110 ${colorBg} ${
-                      isSelected ? "ring-4 ring-primary shadow-lg scale-110 z-20" : "shadow-md opacity-90"
-                    }`}
-                  >
-                    <span className="size-2 rounded-full bg-current pulse-dot" />
-                    <span>{item.tracking_id}</span>
-                  </button>
-                );
-              })}
-            </div>
+          {/* Real geographic map */}
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-lift lg:col-span-2">
+            <ClientOnly fallback={<MapSkeleton />}>
+              <Suspense fallback={<MapSkeleton />}>
+                <CivicMap
+                  issues={filteredIssues}
+                  center={CITY_CENTER}
+                  selectedId={selectedIssue?.id ?? null}
+                  onSelect={setSelectedIssue}
+                />
+              </Suspense>
+            </ClientOnly>
           </div>
 
-          {/* Issue Drawer / Inspector */}
+          {/* Issue Inspector */}
           <div className="space-y-4">
             {selectedIssue ? (
-              <Card className="border-border bg-card p-6 shadow-lift space-y-4">
+              <Card className="space-y-4 border-border bg-card p-6 shadow-lift">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-sm font-bold text-primary">{selectedIssue.tracking_id}</span>
+                  <span className="font-mono text-sm font-bold text-primary">
+                    {selectedIssue.tracking_id}
+                  </span>
                   <StatusBadge status={selectedIssue.status} />
                 </div>
 
@@ -129,12 +131,12 @@ export function MapPage() {
                 {selectedIssue.photo_url && (
                   <img
                     src={selectedIssue.photo_url}
-                    alt="Issue location photo"
-                    className="h-40 w-full object-cover rounded-lg border border-border"
+                    alt={`Reported issue at ${selectedIssue.address ?? authority.city}`}
+                    className="h-40 w-full rounded-lg border border-border object-cover"
                   />
                 )}
 
-                <div className="space-y-2 text-xs text-muted-foreground border-t border-border pt-3">
+                <div className="space-y-2 border-t border-border pt-3 text-xs text-muted-foreground">
                   <div className="flex items-center gap-1.5">
                     <MapPin className="size-3.5 text-foreground" />
                     <span>{selectedIssue.address}</span>
@@ -145,7 +147,9 @@ export function MapPage() {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Navigation className="size-3.5 text-foreground" />
-                    <span>Coordinates: {selectedIssue.latitude}, {selectedIssue.longitude}</span>
+                    <span>
+                      Coordinates: {selectedIssue.latitude}, {selectedIssue.longitude}
+                    </span>
                   </div>
                 </div>
 
