@@ -26,7 +26,7 @@ import {
 export const Route = createFileRoute("/track")({
   validateSearch: (search: Record<string, unknown>) => {
     return {
-      id: typeof search.id === "string" ? search.id : "",
+      id: typeof search["id"] === "string" ? search["id"] : "",
     };
   },
   head: () => ({
@@ -43,7 +43,7 @@ export const Route = createFileRoute("/track")({
 
 export function TrackPage() {
   const search = useSearch({ from: "/track" });
-  const [query, setQuery] = useState(search.id || "CP-7K3QD2");
+  const [query, setQuery] = useState(search["id"] || "CP-7K3QD2");
   const [issue, setIssue] = useState<IssueItem | null>(null);
   const [loading, setLoading] = useState(false);
   const [reopenReason, setReopenReason] = useState("");
@@ -68,13 +68,13 @@ export function TrackPage() {
   };
 
   useEffect(() => {
-    if (search.id) {
-      setQuery(search.id);
-      handleSearch(search.id);
+    if (search["id"]) {
+      setQuery(search["id"]);
+      handleSearch(search["id"]);
     } else {
       handleSearch("CP-7K3QD2");
     }
-  }, [search.id]);
+  }, [search["id"]]);
 
   const handleConfirmResolution = async () => {
     if (!issue) return;

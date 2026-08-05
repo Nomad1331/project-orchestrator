@@ -17,7 +17,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { fetchAllIssues, updateIssueStatus, type IssueItem } from "@/lib/services/issue-service";
-import type { IssueStatus } from "@/integrations/supabase/types";
+import type { IssueStatus } from "@/lib/lifecycle";
 import { toast } from "sonner";
 import {
   Filter,
