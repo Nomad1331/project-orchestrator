@@ -10,11 +10,14 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
+import { AuthDialog } from "@/components/auth/auth-dialog";
+
 const nav = [
   { to: "/report", label: "Report an issue" },
   { to: "/map", label: "Live map" },
   { to: "/track", label: "Track by ID" },
   { to: "/transparency", label: "Transparency" },
+  { to: "/official", label: "Official queue" },
 ];
 
 function Brand() {
@@ -55,6 +58,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <AuthDialog />
           <Button asChild size="sm" className="hidden sm:inline-flex">
             <Link to="/report">Report an issue</Link>
           </Button>

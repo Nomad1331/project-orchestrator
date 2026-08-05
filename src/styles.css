@@ -273,15 +273,15 @@
 
 @utility pulse-dot {
   position: relative;
-}
-@utility pulse-dot::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background-color: currentColor;
-  opacity: 0.5;
-  animation: civic-pulse 2s ease-out infinite;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background-color: currentColor;
+    opacity: 0.5;
+    animation: civic-pulse 2s ease-out infinite;
+  }
 }
 
 @keyframes civic-pulse {

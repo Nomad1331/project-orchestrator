@@ -27,7 +27,7 @@ export const departments = [
 
 export const categories = [
   { slug: "pothole", label: "Pothole / bad road", department: "roads", icon: "TriangleAlert" },
-  { slug: "streetlight", label: "Broken streetlight", department: "lighting", icon: "Lightbulb" },
+  { slug: "streetlight", label: "Broken streetlight", department: "electrical", icon: "Lightbulb" },
   { slug: "garbage", label: "Garbage / dumping", department: "sanitation", icon: "Trash2" },
   { slug: "water_leak", label: "Water leakage", department: "water", icon: "Droplets" },
   { slug: "drainage", label: "Blocked drain / sewage", department: "water", icon: "Waves" },
