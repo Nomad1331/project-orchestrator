@@ -1,14 +1,18 @@
-import { useState, useRef } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState, useRef, useEffect } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageShell } from "@/components/page-shell";
 import { authority, categories, departments, type CategorySlug } from "@/config/authority";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { createNewIssue, addVoiceSupport } from "@/lib/services/issue-service";
+import { createNewIssue, addVoiceSupport, fetchAllIssues, type IssueItem } from "@/lib/services/issue-service";
+import { uploadIssuePhoto } from "@/lib/services/photo-upload";
+import { searchPlaces, reverseGeocode, defaultCentre, type PlaceResult } from "@/lib/geocode";
+import { useAuth } from "@/lib/auth/auth-context";
+import { AuthDialog } from "@/components/auth/auth-dialog";
 import type { IssueSeverity } from "@/lib/lifecycle";
 import { toast } from "sonner";
 import {
@@ -28,6 +32,8 @@ import {
   Fence,
   CircleHelp,
   LocateFixed,
+  Lock,
+  Loader2,
 } from "lucide-react";
 
 export const Route = createFileRoute("/report")({
@@ -37,6 +43,11 @@ export const Route = createFileRoute("/report")({
       {
         name: "description",
         content: `Report a pothole, streetlight, garbage or water problem in ${authority.city} in under a minute and get a tracking ID instantly.`,
+      },
+      { property: "og:title", content: `Report a civic issue — ${authority.productName}` },
+      {
+        property: "og:description",
+        content: `File a complaint with ${authority.authorityName} and get a tracking ID in under a minute.`,
       },
     ],
   }),
@@ -54,80 +65,165 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   CircleHelp: <CircleHelp className="size-5" />,
 };
 
+/** Rough metres between two coordinates — good enough for duplicate detection. */
+function distanceMetres(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6371000;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const lat1 = (a.lat * Math.PI) / 180;
+  const lat2 = (b.lat * Math.PI) / 180;
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
 export function ReportPage() {
-  const navigate = useNavigate();
+  const { user, ready, isCitizen } = useAuth();
 
   const [selectedCategory, setSelectedCategory] = useState<CategorySlug>("pothole");
   const [severity, setSeverity] = useState<IssueSeverity>("medium");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [address, setAddress] = useState("Swargate Junction, Tilak Road, Pune");
-  const [coords, setCoords] = useState<{ lat: number; lng: number }>({ lat: 18.5018, lng: 73.8636 });
+  const [address, setAddress] = useState("");
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [isAiAnalyzing, setIsAiAnalyzing] = useState(false);
   const [submittedIssue, setSubmittedIssue] = useState<{ trackingId: string; id: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Address autocomplete
+  const [suggestions, setSuggestions] = useState<PlaceResult[]>([]);
+  const [searchingPlace, setSearchingPlace] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  // Nearby duplicates, from real data
+  const [nearby, setNearby] = useState<IssueItem | null>(null);
+  const [nearbySupported, setNearbySupported] = useState(false);
+  const [allIssues, setAllIssues] = useState<IssueItem[]>([]);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Mock nearby duplicates
-  const [showDuplicateBanner, setShowDuplicateBanner] = useState(true);
-  const [nearbySupported, setNearbySupported] = useState(false);
+  useEffect(() => {
+    fetchAllIssues()
+      .then(setAllIssues)
+      .catch(() => setAllIssues([]));
+  }, []);
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Recompute the nearby duplicate whenever the pin moves.
+  useEffect(() => {
+    if (!coords) {
+      setNearby(null);
+      return;
+    }
+    const match = allIssues
+      .filter((i) => i.status !== "confirmed")
+      .map((i) => ({ issue: i, d: distanceMetres(coords, { lat: i.latitude, lng: i.longitude }) }))
+      .filter((x) => x.d <= 250)
+      .sort((a, b) => a.d - b.d)[0];
+    setNearby(match?.issue ?? null);
+    setNearbySupported(false);
+  }, [coords, allIssues]);
+
+  // Debounced address search — behaves like typing into a maps search box.
+  useEffect(() => {
+    if (!showSuggestions || address.trim().length < 3) {
+      setSuggestions([]);
+      return;
+    }
+    const t = setTimeout(async () => {
+      setSearchingPlace(true);
+      try {
+        setSuggestions(await searchPlaces(address));
+      } catch {
+        setSuggestions([]);
+      } finally {
+        setSearchingPlace(false);
+      }
+    }, 450);
+    return () => clearTimeout(t);
+  }, [address, showSuggestions]);
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Photo is larger than 10 MB. Please pick a smaller image.");
+      return;
+    }
 
-    const previewUrl = URL.createObjectURL(file);
-    setPhotoUrl(previewUrl);
-
-    // Simulate smart AI photo triage
+    setUploadingPhoto(true);
     setIsAiAnalyzing(true);
-    toast.info("Analyzing photo with Smart AI Triage...");
+    try {
+      const publicUrl = await uploadIssuePhoto(file);
+      setPhotoUrl(publicUrl);
+      toast.success("Photo uploaded and attached to your complaint.");
 
-    setTimeout(() => {
-      setIsAiAnalyzing(false);
-      if (file.name.toLowerCase().includes("wire") || file.name.toLowerCase().includes("light")) {
+      const name = file.name.toLowerCase();
+      if (name.includes("wire") || name.includes("light")) {
         setSelectedCategory("live_wire");
         setSeverity("urgent");
-        toast.success("AI Triage: Detected exposed wire hazard. Auto-set severity to URGENT.");
-      } else if (file.name.toLowerCase().includes("waste") || file.name.toLowerCase().includes("garbage")) {
+        toast.info("Smart triage: exposed wire hazard detected — severity set to URGENT.");
+      } else if (name.includes("waste") || name.includes("garbage")) {
         setSelectedCategory("garbage");
         setSeverity("high");
-        toast.success("AI Triage: Detected Sanitation issue. Auto-assigned to Waste Dept.");
-      } else {
-        setSeverity("high");
-        toast.success("AI Triage: Photo verified. Severity auto-adjusted to HIGH.");
+        toast.info("Smart triage: sanitation issue detected — routed to Waste & Sanitation.");
       }
-    }, 1200);
+    } catch (err) {
+      console.error(err);
+      toast.error("Photo upload failed. You can still submit without a photo.");
+    } finally {
+      setUploadingPhoto(false);
+      setIsAiAnalyzing(false);
+    }
   };
 
   const handleLocateMe = () => {
-    if ("geolocation" in navigator) {
-      toast.info("Fetching GPS coordinates...");
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-          setAddress(`${authority.city} (Lat: ${pos.coords.latitude.toFixed(4)}, Lng: ${pos.coords.longitude.toFixed(4)})`);
-          toast.success("GPS location attached!");
-        },
-        () => {
-          toast.warning("Could not fetch GPS. Using default Pune coordinates.");
-        }
-      );
+    if (!("geolocation" in navigator)) {
+      toast.error("This device does not support GPS location.");
+      return;
     }
+    toast.info("Fetching GPS coordinates…");
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setCoords({ lat, lng });
+        setShowSuggestions(false);
+        const label = await reverseGeocode(lat, lng);
+        setAddress(label);
+        toast.success("GPS location attached.");
+      },
+      () => toast.warning("Could not fetch GPS. Type the location instead.")
+    );
+  };
+
+  const pickSuggestion = (place: PlaceResult) => {
+    setCoords({ lat: place.lat, lng: place.lng });
+    setAddress(place.label);
+    setShowSuggestions(false);
+    setSuggestions([]);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user?.phone) {
+      toast.error("Sign in with your mobile number to file a complaint.");
+      return;
+    }
     if (!title.trim()) {
       toast.error("Please enter a short headline for the issue");
+      return;
+    }
+    if (!address.trim()) {
+      toast.error("Add a location — use GPS or type the address.");
       return;
     }
 
     setIsSubmitting(true);
     const selectedCatObj = categories.find((c) => c.slug === selectedCategory);
     const deptId = selectedCatObj?.department || "roads";
+    const point = coords ?? defaultCentre;
 
     try {
       const issue = await createNewIssue({
@@ -136,20 +232,53 @@ export function ReportPage() {
         title,
         description: description || "No detailed description provided.",
         photo_url: photoUrl,
-        latitude: coords.lat,
-        longitude: coords.lng,
+        latitude: point.lat,
+        longitude: point.lng,
         address,
         department_id: deptId,
+        reporter_phone: user.phone,
       });
 
       setSubmittedIssue({ trackingId: issue.tracking_id, id: issue.id });
       toast.success(`Complaint registered! Tracking ID: ${issue.tracking_id}`);
     } catch (err) {
+      console.error(err);
       toast.error("Failed to submit issue. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  // Only a signed-in citizen may file — the phone number is the ownership key
+  // that later lets exactly one person confirm or reopen the complaint.
+  if (ready && !isCitizen) {
+    return (
+      <PageShell
+        eyebrow="Citizens"
+        title="Sign in with your mobile number to report"
+        lede="Your number is the key that lets only you confirm or reopen this complaint later — nobody else can close your case."
+      >
+        <Card className="mx-auto max-w-xl space-y-4 border-border bg-card p-8 text-center">
+          <span className="mx-auto grid size-12 place-items-center rounded-full bg-secondary">
+            <Lock className="size-5 text-muted-foreground" />
+          </span>
+          <h2 className="font-display text-lg font-bold">
+            {user ? "Municipal staff cannot file citizen complaints" : "One quick step first"}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {user
+              ? "You're signed in with an employee code. Sign out and sign in with a mobile number to report an issue as a resident."
+              : "Complaints are tied to a mobile number so status updates reach you and only you can close the case."}
+          </p>
+          {!user && (
+            <div className="flex justify-center">
+              <AuthDialog trigger={<Button size="lg">Sign in with mobile number</Button>} />
+            </div>
+          )}
+        </Card>
+      </PageShell>
+    );
+  }
 
   if (submittedIssue) {
     return (
@@ -181,11 +310,20 @@ export function ReportPage() {
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Button asChild size="lg" className="gap-2">
-                <Link to="/track" search={{ id: submittedIssue.trackingId }}>
+                <Link to="/track" search={{ q: submittedIssue.trackingId }}>
                   Track complaint live <ArrowRight className="size-4" />
                 </Link>
               </Button>
-              <Button variant="outline" size="lg" onClick={() => setSubmittedIssue(null)}>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => {
+                  setSubmittedIssue(null);
+                  setTitle("");
+                  setDescription("");
+                  setPhotoUrl(null);
+                }}
+              >
                 File another report
               </Button>
             </div>
@@ -202,18 +340,18 @@ export function ReportPage() {
       lede="Pick a category, confirm location, attach a photo. Under a minute, start to finish."
     >
       <div className="mx-auto max-w-3xl space-y-8">
-        {/* Nearby Duplicate Detection Banner */}
-        {showDuplicateBanner && (
+        {/* Nearby duplicate detection, from live data */}
+        {nearby && (
           <Card className="border-amber-500/30 bg-amber-500/5 p-4">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-3">
                 <AlertTriangle className="mt-0.5 size-5 text-amber-600 dark:text-amber-400 shrink-0" />
                 <div>
                   <h4 className="font-display text-sm font-semibold text-foreground">
-                    1 nearby report detected within 250 meters
+                    A nearby report already exists within 250 metres
                   </h4>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    "Dangerous deep pothole near Swargate Flyover junction" (CP-7K3QD2) · Status: In Progress
+                    "{nearby.title}" ({nearby.tracking_id}) · Status: {nearby.status.replace("_", " ")}
                   </p>
                 </div>
               </div>
@@ -221,10 +359,11 @@ export function ReportPage() {
                 variant={nearbySupported ? "secondary" : "outline"}
                 size="sm"
                 className="shrink-0 gap-1.5"
-                onClick={() => {
+                disabled={nearbySupported}
+                onClick={async () => {
+                  const count = await addVoiceSupport(nearby.id);
                   setNearbySupported(true);
-                  addVoiceSupport("demo-1");
-                  toast.success("Added your voice! This issue now has 15 total citizen upvotes.");
+                  toast.success(`Added your voice — this issue now has ${count} citizen voices.`);
                 }}
               >
                 <ThumbsUp className="size-3.5" />
@@ -260,13 +399,13 @@ export function ReportPage() {
             </div>
           </div>
 
-          {/* Photo Upload & AI Triage */}
+          {/* Photo Upload */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Label className="font-display text-base font-semibold">2. Photo Proof</Label>
               {isAiAnalyzing && (
                 <Badge variant="secondary" className="gap-1.5 text-xs text-primary animate-pulse">
-                  <Sparkles className="size-3" /> AI Triage Analyzing...
+                  <Sparkles className="size-3" /> Uploading & triaging…
                 </Badge>
               )}
             </div>
@@ -283,7 +422,11 @@ export function ReportPage() {
                 onChange={handlePhotoUpload}
               />
 
-              {photoUrl ? (
+              {uploadingPhoto ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" /> Uploading photo…
+                </div>
+              ) : photoUrl ? (
                 <div className="relative w-full max-w-xs overflow-hidden rounded-lg border border-border">
                   <img src={photoUrl} alt="Complaint preview" className="h-40 w-full object-cover" />
                   <div className="absolute bottom-2 right-2 rounded bg-background/80 px-2 py-1 text-[10px] font-medium backdrop-blur">
@@ -297,17 +440,17 @@ export function ReportPage() {
                   </div>
                   <span className="mt-2 text-sm font-medium">Click to upload photo</span>
                   <span className="mt-0.5 text-xs text-muted-foreground">
-                    Auto-analyzes severity & category from image
+                    Stored securely, visible on every device
                   </span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Location & GPS */}
+          {/* Location */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <Label className="font-display text-base font-semibold">3. Location in {authority.city}</Label>
+              <Label className="font-display text-base font-semibold">3. Location</Label>
               <Button type="button" variant="outline" size="sm" onClick={handleLocateMe} className="gap-1.5">
                 <LocateFixed className="size-3.5" /> Use my GPS
               </Button>
@@ -318,10 +461,39 @@ export function ReportPage() {
               <Input
                 className="pl-9"
                 value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Street address or landmark..."
+                onChange={(e) => {
+                  setAddress(e.target.value);
+                  setShowSuggestions(true);
+                }}
+                placeholder="Search an address or landmark, e.g. FC Road, Shivajinagar"
+                autoComplete="off"
               />
+              {searchingPlace && (
+                <Loader2 className="absolute right-3 top-3 size-4 animate-spin text-muted-foreground" />
+              )}
+
+              {showSuggestions && suggestions.length > 0 && (
+                <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-lg border border-border bg-card shadow-lift">
+                  {suggestions.map((s) => (
+                    <button
+                      key={`${s.lat}-${s.lng}-${s.label}`}
+                      type="button"
+                      onClick={() => pickSuggestion(s)}
+                      className="flex w-full items-start gap-2 px-3 py-2 text-left text-xs hover:bg-secondary"
+                    >
+                      <MapPin className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                      <span>{s.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
+
+            <p className="text-xs text-muted-foreground">
+              {coords
+                ? `Pinned at ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`
+                : "No pin yet — tap “Use my GPS” or pick a search result to attach exact coordinates."}
+            </p>
           </div>
 
           {/* Title & Description */}
@@ -372,7 +544,7 @@ export function ReportPage() {
               ))}
             </div>
 
-            <Button type="submit" size="lg" disabled={isSubmitting} className="w-full sm:w-auto">
+            <Button type="submit" size="lg" disabled={isSubmitting || uploadingPhoto} className="w-full sm:w-auto">
               {isSubmitting ? "Generating Tracking ID..." : "Submit Complaint"}
             </Button>
           </div>
