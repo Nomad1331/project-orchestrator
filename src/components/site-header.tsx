@@ -11,14 +11,17 @@ import {
 } from "@/components/ui/sheet";
 
 import { AccountMenu } from "@/components/auth/account-menu";
+import { useAuth } from "@/lib/auth/auth-context";
 
-const nav = [
+const publicNav = [
   { to: "/report", label: "Report an issue" },
   { to: "/map", label: "Live map" },
-  { to: "/track", label: "Track by ID" },
+  { to: "/track", label: "Track complaints" },
   { to: "/transparency", label: "Transparency" },
-  { to: "/official", label: "Official queue" },
 ];
+
+/** The official queue is invisible to citizens — staff only, no locked teaser. */
+const officialNav = { to: "/official", label: "Official queue" };
 
 function Brand() {
   return (
@@ -39,6 +42,9 @@ function Brand() {
 }
 
 export function SiteHeader() {
+  const { isOfficial } = useAuth();
+  const nav = isOfficial ? [...publicNav, officialNav] : publicNav;
+
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">

@@ -14,7 +14,276 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      departments: {
+        Row: {
+          code: string
+          contact_email: string | null
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          code: string
+          contact_email?: string | null
+          created_at?: string
+          id: string
+          name: string
+        }
+        Update: {
+          code?: string
+          contact_email?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      issue_events: {
+        Row: {
+          actor_id: string | null
+          actor_name: string | null
+          comment: string | null
+          created_at: string
+          event_hash: string
+          id: string
+          issue_id: string
+          new_status: Database["public"]["Enums"]["issue_status"]
+          prev_hash: string | null
+          previous_status: Database["public"]["Enums"]["issue_status"] | null
+        }
+        Insert: {
+          actor_id?: string | null
+          actor_name?: string | null
+          comment?: string | null
+          created_at?: string
+          event_hash: string
+          id?: string
+          issue_id: string
+          new_status: Database["public"]["Enums"]["issue_status"]
+          prev_hash?: string | null
+          previous_status?: Database["public"]["Enums"]["issue_status"] | null
+        }
+        Update: {
+          actor_id?: string | null
+          actor_name?: string | null
+          comment?: string | null
+          created_at?: string
+          event_hash?: string
+          id?: string
+          issue_id?: string
+          new_status?: Database["public"]["Enums"]["issue_status"]
+          prev_hash?: string | null
+          previous_status?: Database["public"]["Enums"]["issue_status"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "issue_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "issue_events_issue_id_fkey"
+            columns: ["issue_id"]
+            isOneToOne: false
+            referencedRelation: "issues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      issue_supporters: {
+        Row: {
+          created_at: string
+          device_fingerprint: string | null
+          id: string
+          issue_id: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          device_fingerprint?: string | null
+          id?: string
+          issue_id: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          device_fingerprint?: string | null
+          id?: string
+          issue_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "issue_supporters_issue_id_fkey"
+            columns: ["issue_id"]
+            isOneToOne: false
+            referencedRelation: "issues"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "issue_supporters_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      issues: {
+        Row: {
+          address: string | null
+          category: string
+          created_at: string
+          department_id: string | null
+          description: string
+          id: string
+          latitude: number
+          longitude: number
+          photo_url: string | null
+          proof_photo_url: string | null
+          reopen_reason: string | null
+          reporter_id: string | null
+          reporter_phone: string | null
+          resolution_notes: string | null
+          resolved_at: string | null
+          severity: Database["public"]["Enums"]["issue_severity"]
+          status: Database["public"]["Enums"]["issue_status"]
+          support_count: number
+          title: string
+          tracking_id: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          category: string
+          created_at?: string
+          department_id?: string | null
+          description: string
+          id?: string
+          latitude: number
+          longitude: number
+          photo_url?: string | null
+          proof_photo_url?: string | null
+          reopen_reason?: string | null
+          reporter_id?: string | null
+          reporter_phone?: string | null
+          resolution_notes?: string | null
+          resolved_at?: string | null
+          severity?: Database["public"]["Enums"]["issue_severity"]
+          status?: Database["public"]["Enums"]["issue_status"]
+          support_count?: number
+          title: string
+          tracking_id: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          category?: string
+          created_at?: string
+          department_id?: string | null
+          description?: string
+          id?: string
+          latitude?: number
+          longitude?: number
+          photo_url?: string | null
+          proof_photo_url?: string | null
+          reopen_reason?: string | null
+          reporter_id?: string | null
+          reporter_phone?: string | null
+          resolution_notes?: string | null
+          resolved_at?: string | null
+          severity?: Database["public"]["Enums"]["issue_severity"]
+          status?: Database["public"]["Enums"]["issue_status"]
+          support_count?: number
+          title?: string
+          tracking_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "issues_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "issues_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          full_name: string | null
+          id: string
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          department_id: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          department_id?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          department_id?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +292,15 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      app_role: "citizen" | "official" | "admin"
+      issue_severity: "low" | "medium" | "high" | "urgent"
+      issue_status:
+        | "reported"
+        | "assigned"
+        | "in_progress"
+        | "resolved"
+        | "confirmed"
+        | "reopened"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +427,17 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["citizen", "official", "admin"],
+      issue_severity: ["low", "medium", "high", "urgent"],
+      issue_status: [
+        "reported",
+        "assigned",
+        "in_progress",
+        "resolved",
+        "confirmed",
+        "reopened",
+      ],
+    },
   },
 } as const

@@ -17,6 +17,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { fetchAllIssues, updateIssueStatus, type IssueItem } from "@/lib/services/issue-service";
+import { uploadIssuePhoto } from "@/lib/services/photo-upload";
 import { useAuth } from "@/lib/auth/auth-context";
 import { AuthDialog } from "@/components/auth/auth-dialog";
 import { Lock } from "lucide-react";
@@ -58,6 +59,7 @@ export function OfficialPage() {
   const [resolvingIssue, setResolvingIssue] = useState<IssueItem | null>(null);
   const [resolutionNotes, setResolutionNotes] = useState("");
   const [proofPhotoUrl, setProofPhotoUrl] = useState<string | null>(null);
+  const [uploadingProof, setUploadingProof] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const loadData = async () => {
@@ -72,7 +74,7 @@ export function OfficialPage() {
   }, []);
 
   const handleStatusChange = async (issueId: string, newStatus: IssueStatus) => {
-    const updated = await updateIssueStatus(issueId, newStatus);
+    const updated = await updateIssueStatus(issueId, newStatus, undefined, undefined, user?.name);
     if (updated) {
       toast.success(`Complaint status updated to "${newStatus.replace("_", " ")}"`);
       loadData();
@@ -86,15 +88,17 @@ export function OfficialPage() {
       return;
     }
 
-    const defaultProof =
-      proofPhotoUrl ||
-      "https://images.unsplash.com/photo-1611284446314-60a55ac7deab?auto=format&fit=crop&w=800&q=80";
+    if (!proofPhotoUrl) {
+      toast.error("Attach a photo of the completed work as proof.");
+      return;
+    }
 
     const updated = await updateIssueStatus(
       resolvingIssue.id,
       "resolved",
       resolutionNotes,
-      defaultProof
+      proofPhotoUrl,
+      user?.name
     );
 
     if (updated) {
@@ -356,12 +360,24 @@ export function OfficialPage() {
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={(e) => {
+                    onChange={async (e) => {
                       const file = e.target.files?.[0];
-                      if (file) setProofPhotoUrl(URL.createObjectURL(file));
+                      if (!file) return;
+                      setUploadingProof(true);
+                      try {
+                        // Must be a durable public URL — blob: URLs die with the tab.
+                        setProofPhotoUrl(await uploadIssuePhoto(file, "proof"));
+                        toast.success("Proof photo uploaded.");
+                      } catch {
+                        toast.error("Proof photo upload failed. Try again.");
+                      } finally {
+                        setUploadingProof(false);
+                      }
                     }}
                   />
-                  {proofPhotoUrl ? (
+                  {uploadingProof ? (
+                    <span className="text-xs text-muted-foreground">Uploading proof photo…</span>
+                  ) : proofPhotoUrl ? (
                     <img src={proofPhotoUrl} alt="Proof preview" className="h-32 rounded object-cover" />
                   ) : (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -376,7 +392,7 @@ export function OfficialPage() {
               <Button variant="outline" onClick={() => setResolvingIssue(null)}>
                 Cancel
               </Button>
-              <Button onClick={handleCompleteResolution} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+              <Button onClick={handleCompleteResolution} disabled={uploadingProof} className="bg-emerald-600 hover:bg-emerald-700 text-white">
                 Submit & Close Issue
               </Button>
             </DialogFooter>

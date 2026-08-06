@@ -3,6 +3,17 @@
 All notable changes to CivicPulse. Newest first. Updated after every change so the project
 context is never lost.
 
+## 2026-08-06 — Ownership rules, real search, durable photos, transparency metrics, own branding
+- `src/components/site-header.tsx`: the "Official queue" link is now rendered only for signed-in officials — citizens never see it, not even locked.
+- `src/routes/track.tsx` rewritten: no more auto-searching `CP-7K3QD2`. An empty box lists every complaint; typing narrows by tracking ID, title, location or category. Detail view now renders the real `issue_events` SHA-256 chain instead of placeholder hashes, and the URL param is `?q=`.
+- Ownership enforcement: only the mobile number that filed a complaint sees "Confirm & Close" / "Reopen"; everyone else (including municipal staff) gets an explanatory locked note. Officials only do municipal work (assign → start → resolve with proof).
+- `/report` now requires citizen sign-in (the phone number is the ownership key) and blocks officials from filing as residents.
+- Added `src/lib/services/photo-upload.ts`: photos upload to the `issue-photos` Supabase Storage bucket and store a durable public URL. `blob:` URLs are gone, so images survive reloads and show on every device; `isDisplayablePhoto()` hides legacy blob rows. Official proof photos upload the same way and are now mandatory (no stock-photo fallback).
+- Added `src/lib/geocode.ts`: OpenStreetMap Nominatim address autocomplete plus reverse geocoding. The forced "Pune" address string is removed — GPS pins resolve to their true place name (Mumbai reads as Mumbai) and users can type/search a location like they would in a maps app.
+- `src/lib/services/issue-service.ts` rewritten as database-only (no localStorage/mock fallback), with `fetchIssueEvents()`, correct `previous_status`, and a properly linked `prev_hash` audit chain.
+- `/transparency` implemented: live totals, open backlog, median resolution, SLA compliance, resolution rate, lifecycle distribution, category bars, geographic hotspots and a department performance table — all aggregate, no personal data.
+- Branding: installed the uploaded favicon set into `public/` (ico, 16/32 px, apple-touch-icon, android-chrome 192/512), rewrote `public/site.webmanifest` as CivicPulse, wired all icon links in `src/routes/__root.tsx`, and removed the placeholder favicon folder. No user-visible platform branding remains.
+
 ## 2026-08-05 — Role-based access, real geographic map, corrected lifecycle actions
 - Added `src/config/officials.ts`: the authority register of municipal employee codes (`PMC-EMP-XXXX`) + access PINs, designations, and department scope. An employee code is the sole basis for official access — nobody can self-declare as staff.
 - Added `src/lib/auth/auth-context.tsx` (`AuthProvider` + `useAuth`): session persisted in `localStorage`, citizen sign-in by 10-digit Indian mobile (auto `+91`, `[6-9]` first-digit validation), official sign-in via code + PIN lookup, and `canWorkOn(department)` for department-scoped authorisation. Mounted in `src/routes/__root.tsx`.
