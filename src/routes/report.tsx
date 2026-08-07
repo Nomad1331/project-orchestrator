@@ -546,7 +546,7 @@ export function ReportPage() {
             <p className="text-xs text-muted-foreground">
               {coords
                 ? `Pinned at ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`
-                : "No pin yet — tap “Use my GPS” pin it on the map, or pick a search result."}
+                : "No pin yet — tap “Use my GPS”, drop a pin on the map, or pick a search result."}
             </p>
           </div>
 
