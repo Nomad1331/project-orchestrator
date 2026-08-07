@@ -41,14 +41,14 @@ never close a resident's complaint, and a resident can never change a work statu
                                                                 │ official uploads
                                                                 │ proof photo + notes
                                                                 ▼
-       ┌───────────┐   reporter reopens     ┌──────────┐
-       │ REOPENED  │ ◄───────────────────── │ RESOLVED │
-       └───────────┘   (fix inadequate)     └──────────┘
-             │                                    │ reporter confirms
-             │ official re-inspects               ▼
-             └──────────► back to RESOLVED   ┌───────────┐
-                                             │ CONFIRMED │  (closed for good)
-                                             └───────────┘
+                      ┌───────────┐   reporter reopens     ┌──────────┐
+                      │ REOPENED  │ ◄───────────────────── │ RESOLVED │
+                      └───────────┘   (fix inadequate)     └──────────┘
+                            │                                    │ reporter confirms
+                            │ official re-inspects               ▼
+                            └──────────► back to RESOLVED   ┌───────────┐
+                                                            │ CONFIRMED │  (closed for good)
+                                                            └───────────┘
 ```
 
 Colour language, used consistently everywhere: **red** = pending, **amber** = in progress,
