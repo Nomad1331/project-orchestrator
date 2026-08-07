@@ -53,7 +53,7 @@ npm install        # or bun install
 
 1. Sign up at [supabase.com](https://supabase.com) and create a new project (free tier is enough).
 2. Open **SQL Editor → New query**, paste the entire contents of
-   `supabase/migrations/20260805000000_civicpulse_schema.sql`, and run it.
+   [`supabase/migrations/20260805000000_civicpulse_schema.sql`](https://github.com/Nomad1331/project-orchestrator/blob/main/supabase/migrations/20260805000000_civicpulse_schema.sql), and run it.
    That single file creates every table (`profiles`, `user_roles`, `departments`, `issues`,
    `issue_events`, `issue_supporters`), the enums, the grants, the RLS policies, the
    `issue-photos` storage bucket, and the demo seed rows.
