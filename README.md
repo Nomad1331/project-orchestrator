@@ -1,5 +1,7 @@
 # CivicPulse
 
+> Deployed live at https://civicpulse-ebon-zeta.vercel.app/ with a functional database and backend. Try it out for yourself at [https://civicpulse-ebon-zeta.vercel.app/](CivicPulse)
+
 **Civic issue reporting and accountability platform for municipal authorities.**
 Configured in this repository for the **Brihanmumbai Municipal Corporation (BMC), Mumbai** —
 but the authority, city, departments and SLA are one config file away from any other city.
