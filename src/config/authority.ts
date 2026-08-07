@@ -5,15 +5,17 @@
  */
 export const authority = {
   productName: "CivicPulse",
-  city: "Pune",
+  city: "Mumbai",
   state: "Maharashtra",
-  authorityName: "Pune Municipal Corporation",
-  authorityShortName: "PMC",
+  authorityName: "Brihanmumbai Municipal Corporation",
+  authorityShortName: "BMC",
   helpline: "1800-CIVIC-00",
   /** Working days allowed before an issue is considered overdue and auto-escalates. */
   slaDays: 14,
   /** Prefix for human-readable tracking IDs, e.g. CP-7K3QD2 */
   trackingPrefix: "CP",
+  /** Geographic centre of the jurisdiction — used by every map view. */
+  centre: { lat: 19.076, lng: 72.8777 },
 } as const;
 
 export const departments = [
