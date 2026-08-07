@@ -3,6 +3,29 @@
 All notable changes to CivicPulse. Newest first. Updated after every change so the project
 context is never lost.
 
+## 2026-08-07 — Mumbai relaunch, map pin picker, dark mode, hackathon documentation
+- Switched the whole deployment from Pune/PMC to **Mumbai / Brihanmumbai Municipal Corporation (BMC)**:
+  `src/config/authority.ts` now carries `city: "Mumbai"`, the BMC name/short name and a new
+  `centre: { lat: 19.076, lng: 72.8777 }` used as the single map centre. `src/routes/map.tsx` and
+  `src/lib/geocode.ts` read that centre instead of hardcoded Pune coordinates, employee codes in
+  `src/config/officials.ts` became `BMC-EMP-XXXX` (demo `BMC-EMP-8842` / PIN `8842`), the auth dialog
+  and report placeholders were relabelled, and `public/site.webmanifest` updated.
+- Added `src/components/map/location-picker.tsx`: a click-to-drop-pin Leaflet picker (client-only,
+  lazy). `/report` now offers three ways to set a location — GPS, typed address autocomplete, or
+  "Pin on map" — and a dropped pin reverse-geocodes to a real address label.
+- Added dark mode: `src/lib/theme.tsx` (`ThemeProvider` + `useTheme`, persisted to `localStorage`)
+  and `src/components/theme-toggle.tsx` in the header. `<html>` ships with `class="dark"` so dark is
+  the default with no first-paint flash; light is the toggle.
+- Fixed typed-router errors on `/track` links (`search={{ q }}`) in the footer, landing page and map.
+- Rewrote `README.md`: what each route does, tech stack, step-by-step "run it yourself" (own Supabase
+  project → run the migration file → copy `.env.example` to `.env`), rebranding guide, secret-safety
+  notes for making the repo public, and self-hosting guidance.
+- Added `.env.example` and `public/EXPLANATION.md` — hackathon-facing explanation: problem, audiences,
+  lifecycle diagram, architecture, data model, the SHA-256 hash-chain design, key decisions,
+  transparency metrics, a 23-question viva-voce bank, and the Git + migrations workflow.
+- SMS/WhatsApp resolution alerts: intentionally **not** implemented — every route (Twilio, WhatsApp
+  Business API, Indian DLT-registered SMS) requires a paid sender account, so it stays out of scope.
+
 ## 2026-08-06 — Ownership rules, real search, durable photos, transparency metrics, own branding
 - `src/components/site-header.tsx`: the "Official queue" link is now rendered only for signed-in officials — citizens never see it, not even locked.
 - `src/routes/track.tsx` rewritten: no more auto-searching `CP-7K3QD2`. An empty box lists every complaint; typing narrows by tracking ID, title, location or category. Detail view now renders the real `issue_events` SHA-256 chain instead of placeholder hashes, and the URL param is `?q=`.
