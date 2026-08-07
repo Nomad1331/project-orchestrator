@@ -11,7 +11,7 @@ import { MapPin, ArrowRight, Navigation, Calendar, Layers } from "lucide-react";
 const CivicMap = lazy(() => import("@/components/map/civic-map"));
 
 /** Geographic centre of the authority's jurisdiction. */
-const CITY_CENTER: [number, number] = [18.5204, 73.8567];
+const CITY_CENTER: [number, number] = [authority.centre.lat, authority.centre.lng];
 
 export const Route = createFileRoute("/map")({
   head: () => ({
@@ -154,7 +154,7 @@ export function MapPage() {
                 </div>
 
                 <Button asChild className="w-full gap-2">
-                  <Link to="/track" search={{ id: selectedIssue.tracking_id }}>
+                  <Link to="/track" search={{ q: selectedIssue.tracking_id }}>
                     Full Audit History <ArrowRight className="size-4" />
                   </Link>
                 </Button>

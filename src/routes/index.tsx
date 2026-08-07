@@ -122,7 +122,7 @@ function Landing() {
                   </Link>
                 </Button>
                 <Button asChild size="lg" variant="outline">
-                  <Link to="/track">Track an existing ID</Link>
+                  <Link to="/track" search={{ q: "" }}>Track an existing ID</Link>
                 </Button>
               </div>
 

@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sheet";
 
 import { AccountMenu } from "@/components/auth/account-menu";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/lib/auth/auth-context";
 
 const publicNav = [
@@ -64,6 +65,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           <AccountMenu />
           <Button asChild size="sm" className="hidden sm:inline-flex">
             <Link to="/report">Report an issue</Link>

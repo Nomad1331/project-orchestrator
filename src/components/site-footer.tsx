@@ -25,7 +25,7 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
-              <Link to="/track" className="hover:text-foreground">
+              <Link to="/track" search={{ q: "" }} className="hover:text-foreground">
                 Track by ID
               </Link>
             </li>
