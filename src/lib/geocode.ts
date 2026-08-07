@@ -44,4 +44,4 @@ export async function reverseGeocode(lat: number, lng: number): Promise<string> 
 }
 
 /** Default map centre for this deployment, used only before a location is picked. */
-export const defaultCentre = { lat: 18.5204, lng: 73.8567, label: authority.city };
+export const defaultCentre = { lat: authority.centre.lat, lng: authority.centre.lng, label: authority.city };

@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState, useRef, useEffect, lazy, Suspense } from "react";
+import { createFileRoute, Link, ClientOnly } from "@tanstack/react-router";
 import { PageShell } from "@/components/page-shell";
 import { authority, categories, departments, type CategorySlug } from "@/config/authority";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ import {
   LocateFixed,
   Lock,
   Loader2,
+  Map as MapIcon,
 } from "lucide-react";
 
 export const Route = createFileRoute("/report")({
@@ -53,6 +54,8 @@ export const Route = createFileRoute("/report")({
   }),
   component: ReportPage,
 });
+
+const LocationPicker = lazy(() => import("@/components/map/location-picker"));
 
 const ICON_MAP: Record<string, React.ReactNode> = {
   TriangleAlert: <TriangleAlert className="size-5" />,
@@ -96,6 +99,7 @@ export function ReportPage() {
   const [suggestions, setSuggestions] = useState<PlaceResult[]>([]);
   const [searchingPlace, setSearchingPlace] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [showPicker, setShowPicker] = useState(false);
 
   // Nearby duplicates, from real data
   const [nearby, setNearby] = useState<IssueItem | null>(null);
@@ -196,6 +200,16 @@ export function ReportPage() {
       },
       () => toast.warning("Could not fetch GPS. Type the location instead.")
     );
+  };
+
+  /** Drop-a-pin on the map: store coordinates and resolve a real address label. */
+  const handleMapPick = async (lat: number, lng: number) => {
+    setCoords({ lat, lng });
+    setShowSuggestions(false);
+    setSuggestions([]);
+    const label = await reverseGeocode(lat, lng);
+    setAddress(label);
+    toast.success("Location pinned from the map.");
   };
 
   const pickSuggestion = (place: PlaceResult) => {
@@ -451,9 +465,20 @@ export function ReportPage() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Label className="font-display text-base font-semibold">3. Location</Label>
-              <Button type="button" variant="outline" size="sm" onClick={handleLocateMe} className="gap-1.5">
-                <LocateFixed className="size-3.5" /> Use my GPS
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant={showPicker ? "secondary" : "outline"}
+                  size="sm"
+                  onClick={() => setShowPicker((v) => !v)}
+                  className="gap-1.5"
+                >
+                  <MapIcon className="size-3.5" /> {showPicker ? "Hide map" : "Pin on map"}
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={handleLocateMe} className="gap-1.5">
+                  <LocateFixed className="size-3.5" /> Use my GPS
+                </Button>
+              </div>
             </div>
 
             <div className="relative">
@@ -465,7 +490,7 @@ export function ReportPage() {
                   setAddress(e.target.value);
                   setShowSuggestions(true);
                 }}
-                placeholder="Search an address or landmark, e.g. FC Road, Shivajinagar"
+                placeholder="Search an address or landmark, e.g. Linking Road, Bandra West"
                 autoComplete="off"
               />
               {searchingPlace && (
@@ -489,10 +514,39 @@ export function ReportPage() {
               )}
             </div>
 
+            {showPicker && (
+              <div className="overflow-hidden rounded-xl border border-border">
+                <ClientOnly
+                  fallback={
+                    <div className="flex h-[320px] items-center justify-center text-xs text-muted-foreground">
+                      Loading map…
+                    </div>
+                  }
+                >
+                  <Suspense
+                    fallback={
+                      <div className="flex h-[320px] items-center justify-center text-xs text-muted-foreground">
+                        Loading map…
+                      </div>
+                    }
+                  >
+                    <LocationPicker
+                      value={coords}
+                      centre={[authority.centre.lat, authority.centre.lng]}
+                      onPick={handleMapPick}
+                    />
+                  </Suspense>
+                </ClientOnly>
+                <p className="border-t border-border bg-secondary/40 px-3 py-2 text-xs text-muted-foreground">
+                  Tap anywhere on the map to drop your pin. The address updates automatically.
+                </p>
+              </div>
+            )}
+
             <p className="text-xs text-muted-foreground">
               {coords
                 ? `Pinned at ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`
-                : "No pin yet — tap “Use my GPS” or pick a search result to attach exact coordinates."}
+                : "No pin yet — tap “Use my GPS” pin it on the map, or pick a search result."}
             </p>
           </div>
 
