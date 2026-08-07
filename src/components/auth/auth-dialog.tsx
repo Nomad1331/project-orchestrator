@@ -113,7 +113,7 @@ export function AuthDialog({ trigger }: { trigger?: React.ReactNode }) {
                 <Label htmlFor="official-code">Employee code</Label>
                 <Input
                   id="official-code"
-                  placeholder="PMC-EMP-8842"
+                  placeholder="BMC-EMP-8842"
                   value={officialId}
                   onChange={(e) => setOfficialId(e.target.value.toUpperCase())}
                   className="font-mono"
@@ -134,7 +134,7 @@ export function AuthDialog({ trigger }: { trigger?: React.ReactNode }) {
                 <p className="text-xs text-muted-foreground">
                   Only codes on the {authority.authorityShortName} register can open the triage
                   queue, update statuses, or upload proof of resolution. Demo code:{" "}
-                  <span className="font-mono">PMC-EMP-8842</span> / PIN{" "}
+                  <span className="font-mono">BMC-EMP-8842</span> / PIN{" "}
                   <span className="font-mono">8842</span>.
                 </p>
               </div>

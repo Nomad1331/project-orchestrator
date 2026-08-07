@@ -11,7 +11,7 @@ import { MapPin, ArrowRight, Navigation, Calendar, Layers } from "lucide-react";
 const CivicMap = lazy(() => import("@/components/map/civic-map"));
 
 /** Geographic centre of the authority's jurisdiction. */
-const CITY_CENTER: [number, number] = [18.5204, 73.8567];
+const CITY_CENTER: [number, number] = [authority.centre.lat, authority.centre.lng];
 
 export const Route = createFileRoute("/map")({
   head: () => ({
