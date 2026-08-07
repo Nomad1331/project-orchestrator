@@ -154,7 +154,7 @@ export function MapPage() {
                 </div>
 
                 <Button asChild className="w-full gap-2">
-                  <Link to="/track" search={{ id: selectedIssue.tracking_id }}>
+                  <Link to="/track" search={{ q: selectedIssue.tracking_id }}>
                     Full Audit History <ArrowRight className="size-4" />
                   </Link>
                 </Button>
